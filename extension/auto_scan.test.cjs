@@ -34,15 +34,17 @@ test('open Gmail messages scan automatically and pause stops requests', async ()
   let failNext = false;
   const sent = [];
   const element = () => ({
-    append() {}, replaceChildren() {}, setAttribute() {},
-    attachShadow() { return element(); }, getClientRects() { return [1]; },
+    children: [], append(...nodes) { this.children.push(...nodes); },
+    replaceChildren(...nodes) { this.children = nodes; }, setAttribute() {}, addEventListener() {},
+    attachShadow() { this.shadow = element(); return this.shadow; }, getClientRects() { return [1]; },
     querySelectorAll() { return []; }
   });
   const body = {...element(), innerText: 'A first email with a request to check your account.'};
   const sender = {...element(), getAttribute() { return 'notice@example.test'; }};
   const subject = {...element(), innerText: 'First email'};
+  const pageRoot = element();
   const document = {
-    documentElement: element(), createElement: element,
+    documentElement: pageRoot, createElement: element,
     querySelectorAll(selector) {
       if (selector === '.a3s.aiL, .a3s') return [body];
       if (selector === '.gD[email]') return [sender];
@@ -64,26 +66,36 @@ test('open Gmail messages scan automatically and pause stops requests', async ()
       runtime: {sendMessage: async message => {
         sent.push(message);
         if (failNext) { failNext = false; return {ok: false, error: 'Temporary failure', retryable: true}; }
-        return {ok: true, data: {verdict: 'low', link_checks: [], sender_check: {status: 'unknown'}}};
+        const verdict = message.email.subject === 'Second email' ? 'high' :
+          message.email.subject === 'Third email' ? 'unclear' : 'low';
+        return {ok: true, data: {verdict,
+          link_checks: [], sender_check: {status: 'unknown'}}};
       }}
     }
   };
   vm.runInNewContext(source('content.js'), context);
+  const resultPanel = () => pageRoot.children[0].shadow.children[1].children[0];
   await pause(800);
   assert.equal(sent.length, 1, 'the first open email should scan without a popup click');
   assert.equal(sent[0].email.subject, 'First email');
+  assert.equal(resultPanel().className, 'notice low', 'low-risk mail should show a popup');
+  assert.equal(resultPanel().children[0].children[0].textContent, 'No obvious warning signs');
 
   subject.innerText = 'Second email';
   body.innerText = 'A different message is open now.';
   observerCallback();
   await pause(800);
   assert.equal(sent.length, 2, 'opening another email should scan it');
+  assert.equal(resultPanel().className, 'notice high', 'suspicious mail should show a warning popup');
 
   subject.innerText = 'Third email';
   failNext = true;
   observerCallback();
-  await pause(1500);
+  await pause(800);
+  assert.equal(resultPanel().children[0].children[0].textContent, 'Could not check this email');
+  await pause(800);
   assert.equal(sent.length, 4, 'a temporary failure should retry automatically');
+  assert.equal(resultPanel().className, 'notice unclear', 'unclear mail should also show a popup');
 
   storageCallback({autoScan: {newValue: false}}, 'local');
   subject.innerText = 'Fourth email';
