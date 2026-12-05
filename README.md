@@ -41,7 +41,7 @@ Run the focused API tests with:
 
 ## Deploy to Vercel
 
-1. Import the [public NoFraud repository](https://github.com/joythomasl/NoFraud) at [vercel.com/new](https://vercel.com/new). Vercel recognizes the root `app.py` Flask application.
+1. Import the [public NoFraud repository](https://github.com/joythomasl/NoFraud) at [vercel.com/new](https://vercel.com/new). Vercel recognizes the root `app.py` Flask application. Leave the root directory as `./` and the build/output settings at their defaults. The web assets are in `public/static` for Vercel's static file hosting.
 2. In project settings, add an environment variable named `GROQ_API_KEY` and paste the key directly from [Groq Console](https://console.groq.com/keys). Select Production, Preview, and Development if needed. Keep the key out of GitHub and the extension.
 3. Deploy or redeploy after adding the variable. Open the public `https://...vercel.app` URL and run both suspicious samples and the ordinary sample.
 4. Use that URL for the deployed demo link, subject to the event's acceptance of Vercel links. The submission form currently labels its field **Cloud run URL**.

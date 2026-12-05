@@ -15,6 +15,13 @@ class EmailCheckTests(unittest.TestCase):
         response = self.client.post('/api/analyze', json={'sender': '', 'subject': '', 'body': '', 'links': []})
         self.assertEqual(response.status_code, 400)
 
+    def test_web_page_and_static_assets_load(self):
+        for path in ('/', '/static/app.js', '/static/style.css'):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                response.close()
+
     def test_rejects_non_web_link(self):
         with self.assertRaises(ValueError):
             prepare_email({'body': 'Please check', 'links': ['javascript:alert(1)']})

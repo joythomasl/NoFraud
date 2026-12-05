@@ -7,10 +7,10 @@ import re
 from email.utils import parseaddr
 from urllib.parse import urlparse
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, render_template, request
 from groq import Groq
 
-app = Flask(__name__, static_folder="static", static_url_path="/static")
+app = Flask(__name__, static_folder="public/static", static_url_path="/static")
 app.config["MAX_CONTENT_LENGTH"] = 40 * 1024
 
 MAX_FIELD = {"sender": 320, "subject": 500, "body": 12000}
@@ -191,7 +191,7 @@ def add_headers(response):
 
 @app.get("/")
 def home():
-    return send_from_directory("static", "index.html")
+    return render_template("index.html")
 
 
 @app.get("/health")
