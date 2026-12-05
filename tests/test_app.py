@@ -89,8 +89,14 @@ class EmailCheckTests(unittest.TestCase):
         result = normalize_result(json.dumps({'verdict': 'certainly safe', 'signals': [], 'next_step': 'Click the link in the email'}))
         self.assertEqual(result['verdict'], 'unclear')
         self.assertEqual(result['next_step'], SAFE_NEXT_STEP)
-        low = normalize_result(json.dumps({'verdict': 'low', 'summary': 'This email is safe.', 'signals': ['No request for a code.']}))
+        low = normalize_result(json.dumps({'verdict': 'low', 'summary': 'This email is safe.',
+                                           'explanation': 'It matches the official domain.',
+                                           'comparison': 'The official website matches.',
+                                           'signals': ['It matches the official domain.']}))
         self.assertNotIn('is safe', low['summary'])
+        self.assertNotIn('official', low['explanation'])
+        self.assertNotIn('official', low['comparison'])
+        self.assertNotIn('official', low['signals'][0])
 
     def test_low_ai_verdict_does_not_hide_address_warning(self):
         verdict = {'verdict': 'low', 'summary': 'Looks fine.', 'explanation': 'No pressure found.', 'signals': []}
