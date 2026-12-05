@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "name": "NoFraud Email Check",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Automatically check the open Gmail message for suspicious bank emails and risky links.",
-  "permissions": ["activeTab", "scripting", "storage"],
-  "host_permissions": ["https://*.vercel.app/*", "http://localhost:8080/*"],
+  "permissions": ["storage"],
+  "host_permissions": ["https://nofraud.vercel.app/*"],
   "background": {"service_worker": "background.js"},
   "content_scripts": [{"matches": ["https://mail.google.com/*"], "js": ["content.js"], "run_at": "document_idle"}],
-  "action": {"default_title": "NoFraud settings and manual check", "default_popup": "popup.html"}
+  "action": {"default_title": "NoFraud automatic Gmail checks", "default_popup": "popup.html"}
 }

@@ -1,9 +1,11 @@
-// Scan only the currently open, visible Gmail message. Nothing is sent until a
-// website URL is saved and automatic scanning is enabled in the popup.
-let settings = {serviceUrl: '', officialDomain: '', autoScan: true};
+// Scan only the currently open, visible Gmail message. Scanning is on by default.
+let settings = {officialDomain: '', autoScan: true};
 let lastFingerprint = '';
 let scanNumber = 0;
 let timer;
+let retryTimer;
+let failedFingerprint = '';
+let retryAfter = 0;
 const recentResults = new Map();
 const host = document.createElement('div');
 host.id = 'nofraud-message-check';
@@ -68,7 +70,7 @@ function showWarning(data, addressWarning) {
   const head = document.createElement('div'); head.className = 'head';
   const title = {high: 'Strong scam warning signs', medium: 'Possible scam warning', unclear: 'Email needs a closer look'}[data.verdict] || 'Address warning';
   addText(head, 'h2', title);
-  const close = addText(head, 'button', '×', 'close');
+  const close = addText(head, 'button', 'Close', 'close');
   close.type = 'button'; close.setAttribute('aria-label', 'Dismiss warning');
   close.addEventListener('click', clearNotice);
   panel.append(head);
@@ -80,7 +82,7 @@ function showWarning(data, addressWarning) {
   const signals = document.createElement('ul');
   for (const signal of data.signals || []) addText(signals, 'li', signal);
   panel.append(signals);
-  addText(panel, 'h3', 'How it differs from the bank website you entered');
+  addText(panel, 'h3', 'Address check');
   addText(panel, 'p', data.comparison || 'Check the sender and links against a bank website you obtained independently.');
   addText(panel, 'h3', 'Sender comparison');
   addText(panel, 'p', data.sender_check?.reason || 'No sender comparison available.');
@@ -97,11 +99,12 @@ function showWarning(data, addressWarning) {
 }
 
 async function checkOpenEmail() {
-  if (!settings.serviceUrl || !settings.autoScan) { ++scanNumber; lastFingerprint = ''; clearNotice(); return; }
+  if (!settings.autoScan) { ++scanNumber; lastFingerprint = ''; failedFingerprint = ''; clearTimeout(retryTimer); clearNotice(); return; }
   const email = readOpenEmail();
   if (!email) { ++scanNumber; lastFingerprint = ''; clearNotice(); return; }
   const fingerprint = JSON.stringify(email);
   if (fingerprint === lastFingerprint) return;
+  if (fingerprint === failedFingerprint && Date.now() < retryAfter) return;
   lastFingerprint = fingerprint;
   const currentScan = ++scanNumber;
   if (recentResults.has(fingerprint)) { displayResult(recentResults.get(fingerprint)); return; }
@@ -109,28 +112,40 @@ async function checkOpenEmail() {
   try {
     const response = await chrome.runtime.sendMessage({type: 'ANALYZE_EMAIL', email});
     if (currentScan !== scanNumber) return;
-    if (!response?.ok) throw new Error(response?.error || 'Could not check this email.');
+    if (!response?.ok) throw Object.assign(new Error(response?.error || 'Could not check this email.'),
+      {retryable: response?.retryable !== false});
     const data = response.data;
+    failedFingerprint = '';
+    clearTimeout(retryTimer);
     recentResults.set(fingerprint, data);
     if (recentResults.size > 12) recentResults.delete(recentResults.keys().next().value);
     displayResult(data);
   } catch (error) {
-    if (currentScan === scanNumber) showStatus(error.message || 'NoFraud could not check this email.');
+    if (currentScan !== scanNumber) return;
+    showStatus(error.message || 'NoFraud could not check this email.');
+    if (error.retryable !== false) {
+      lastFingerprint = '';
+      failedFingerprint = fingerprint;
+      retryAfter = Date.now() + 30000;
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => { failedFingerprint = ''; scheduleScan(); }, 30000);
+    }
   }
 }
 
 function scheduleScan() { clearTimeout(timer); timer = setTimeout(checkOpenEmail, 650); }
-chrome.storage.local.get(['serviceUrl', 'officialDomain', 'autoScan']).then(stored => {
-  settings = {serviceUrl: stored.serviceUrl || '', officialDomain: stored.officialDomain || '', autoScan: stored.autoScan !== false};
+chrome.storage.local.get(['officialDomain', 'autoScan']).then(stored => {
+  settings = {officialDomain: stored.officialDomain || '', autoScan: stored.autoScan !== false};
   scheduleScan();
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
-  if (changes.serviceUrl) settings.serviceUrl = changes.serviceUrl.newValue || '';
   if (changes.officialDomain) settings.officialDomain = changes.officialDomain.newValue || '';
   if (changes.autoScan) settings.autoScan = changes.autoScan.newValue !== false;
   recentResults.clear();
   lastFingerprint = '';
+  failedFingerprint = '';
+  clearTimeout(retryTimer);
   scheduleScan();
 });
 new MutationObserver(scheduleScan).observe(document.documentElement, {childList: true, subtree: true, characterData: true});
