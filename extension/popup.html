@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NoFraud Email Check</title><link rel="stylesheet" href="popup.css"><script src="popup.js" defer></script></head>
+<body>
+  <header><div class="brand">✦ NoFraud</div><p>Pause before you click or share a code.</p></header>
+  <main>
+    <label for="service">Cloud Run URL</label>
+    <div class="service-row"><input id="service" type="url" placeholder="https://your-service.run.app" aria-describedby="service-help"><button id="save" type="button">Save</button></div>
+    <p id="service-help" class="hint">Set this once after deploying the web demo.</p>
+    <div class="actions"><button id="read" type="button">Read open Gmail</button><button id="sample" type="button">Use example</button></div>
+    <label for="sender">Sender</label><input id="sender" type="text" placeholder="Sender address">
+    <label for="subject">Subject</label><input id="subject" type="text" placeholder="Email subject">
+    <label for="body">Email text</label><textarea id="body" rows="6" placeholder="Open a Gmail message and click Read, or paste its text here."></textarea>
+    <p id="link-count" class="hint" hidden></p>
+    <button id="check" class="primary" type="button">Check email</button>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="result" aria-live="polite" hidden><h2 id="result-title"></h2><p id="result-summary"></p><h3>Warning signs</h3><ul id="result-signals"></ul><strong>What to do</strong><p id="result-next"></p></section>
+  </main>
+</body></html>

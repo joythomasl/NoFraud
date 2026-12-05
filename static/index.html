@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b2b">
+  <title>NoFraud — Check a bank email before you act</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="NoFraud home"><span class="brand-mark" aria-hidden="true">✦</span> NoFraud</a>
+    <span class="top-note">Email safety assistant</span>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-inner">
+        <p class="eyebrow">Before you click. Before you share a code.</p>
+        <h1 id="page-title">Does this bank email feel wrong?</h1>
+        <p class="hero-copy">Check an email in a few seconds. We’ll point out pressure tactics, requests for private information, and suspicious links in plain English.</p>
+        <div class="hero-steps" aria-label="How it works"><span>1. Paste the email</span><span>2. Check it</span><span>3. Decide safely</span></div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section class="panel checker" aria-labelledby="check-heading">
+        <div class="panel-heading">
+          <div><p class="section-kicker">Email check</p><h2 id="check-heading">Paste the message here</h2></div>
+          <span class="time-pill">About 10 seconds</span>
+        </div>
+        <p class="help-text">You can remove your name, account number, or other private details first. We only analyze what you submit.</p>
+        <div class="examples" aria-label="Try an example">
+          <span>Try an example:</span>
+          <button class="sample-button" type="button" data-sample="urgent">Urgent KYC warning</button>
+          <button class="sample-button" type="button" data-sample="otp">OTP request</button>
+          <button class="sample-button" type="button" data-sample="ordinary">Ordinary alert</button>
+        </div>
+        <form id="email-form">
+          <div class="field-row">
+            <div class="field"><label for="sender">Sender address <span class="optional">optional</span></label><input id="sender" name="sender" type="text" autocomplete="off" placeholder="alerts@example.com" maxlength="320"></div>
+            <div class="field"><label for="subject">Subject <span class="optional">optional</span></label><input id="subject" name="subject" type="text" autocomplete="off" placeholder="Update your account" maxlength="500"></div>
+          </div>
+          <div class="field"><label for="body">Email text</label><textarea id="body" name="body" rows="8" maxlength="12000" placeholder="Paste the email here. Include the link if there is one."></textarea></div>
+          <div class="field"><label for="link">Link in the email <span class="optional">optional</span></label><input id="link" name="link" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/verify"></div>
+          <button class="submit-button" id="check-button" type="submit"><span aria-hidden="true">✦</span> Check this email</button>
+        </form>
+      </section>
+
+      <aside class="side-panel" aria-label="Safety guidance">
+        <div class="safety-card"><div class="card-icon" aria-hidden="true">!</div><h2>In a hurry?</h2><p>Pause before using any link or phone number in an unexpected email.</p><p><strong>Open your bank app yourself</strong> or call the number printed on your bank card.</p></div>
+        <div class="small-card"><h2>What this checks</h2><ul><li>Threats and urgent deadlines</li><li>Requests for OTPs, PINs or passwords</li><li>Sender and link clues</li></ul><p>The result is guidance, not proof that an email is genuine.</p></div>
+      </aside>
+    </div>
+
+    <section id="result" class="result panel" aria-live="polite" aria-labelledby="result-heading" hidden>
+      <p class="section-kicker">Your result</p><h2 id="result-heading">Checking…</h2>
+      <p id="result-summary"></p>
+      <h3>What we noticed</h3><ul id="result-signals"></ul>
+      <div class="next-step"><strong>What to do now</strong><p id="result-next"></p></div>
+    </section>
+    <p id="form-error" class="form-error" role="alert" hidden></p>
+  </main>
+  <footer><span>NoFraud · A scam awareness prototype</span><span>Never share an OTP, PIN or password in an email.</span></footer>
+</body>
+</html>
