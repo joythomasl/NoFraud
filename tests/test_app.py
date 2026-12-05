@@ -24,6 +24,24 @@ class EmailCheckTests(unittest.TestCase):
         self.assertEqual(email['links'][0]['hostname'], 'bank-check.example')
         self.assertEqual(email['links'][0]['url'], 'https://bank-check.example/verify')
 
+    def test_compares_sender_and_link_with_supplied_bank_domain(self):
+        email = prepare_email({
+            'sender': 'Security <help@bank-check.example>', 'body': 'Check this message.',
+            'official_domain': 'bank.example',
+            'links': [{'url': 'https://bank.example.evil.test/pay', 'label': 'https://bank.example/pay'}]
+        })
+        self.assertEqual(email['sender_check']['status'], 'warning')
+        self.assertEqual(email['links'][0]['status'], 'warning')
+        self.assertIn('visible link says bank.example', email['links'][0]['reason'])
+        self.assertIn('differs from the website you entered', email['links'][0]['reason'])
+
+    def test_accepts_true_subdomain_but_does_not_call_it_safe(self):
+        email = prepare_email({'sender': 'notice@alerts.bank.example', 'official_domain': 'bank.example',
+                               'links': ['https://login.bank.example/check']})
+        self.assertEqual(email['sender_check']['status'], 'matches_reference')
+        self.assertEqual(email['links'][0]['status'], 'matches_reference')
+        self.assertIn('does not prove', email['links'][0]['reason'])
+
     def test_normalizes_unexpected_ai_verdict(self):
         result = normalize_result(json.dumps({'verdict': 'certainly safe', 'signals': [], 'next_step': 'Open the bank app'}))
         self.assertEqual(result['verdict'], 'unclear')
@@ -34,6 +52,8 @@ class EmailCheckTests(unittest.TestCase):
             response = self.client.post('/api/analyze', json={'body': 'Please send your OTP.'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json['verdict'], 'high')
+        self.assertIn('sender_check', response.json)
+        self.assertIn('link_checks', response.json)
 
     def test_missing_key_is_reported(self):
         with patch.dict(os.environ, {}, clear=True):

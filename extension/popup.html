@@ -6,6 +6,10 @@
     <label for="service">NoFraud website URL</label>
     <div class="service-row"><input id="service" type="url" placeholder="https://your-service.vercel.app" aria-describedby="service-help"><button id="save" type="button">Save</button></div>
     <p id="service-help" class="hint">Set this once after deploying the web demo to Vercel.</p>
+    <label for="official-domain">Bank website you trust (optional)</label><input id="official-domain" type="text" placeholder="bank.example" aria-describedby="domain-help">
+    <p id="domain-help" class="hint">Copy it from your bank app or card, never from the email. This is your reference, not an independently verified bank website.</p>
+    <label class="toggle"><input id="auto-scan" type="checkbox" checked> Automatically check each open Gmail message</label>
+    <p class="hint">When enabled, the open email is sent to your NoFraud service and Groq for analysis. Suspicious results appear inside Gmail.</p>
     <div class="actions"><button id="read" type="button">Read open Gmail</button><button id="sample" type="button">Use example</button></div>
     <label for="sender">Sender</label><input id="sender" type="text" placeholder="Sender address">
     <label for="subject">Subject</label><input id="subject" type="text" placeholder="Email subject">
@@ -13,6 +17,6 @@
     <p id="link-count" class="hint" hidden></p>
     <button id="check" class="primary" type="button">Check email</button>
     <p id="status" role="status" aria-live="polite"></p>
-    <section id="result" aria-live="polite" hidden><h2 id="result-title"></h2><p id="result-summary"></p><h3>Warning signs</h3><ul id="result-signals"></ul><strong>What to do</strong><p id="result-next"></p></section>
+    <section id="result" aria-live="polite" hidden><h2 id="result-title"></h2><p id="result-summary"></p><h3>Why</h3><p id="result-explanation"></p><h3>Warning signs</h3><ul id="result-signals"></ul><h3>How it differs</h3><p id="result-comparison"></p><h3>Sender comparison</h3><p id="result-sender"></p><h3>Links</h3><div id="result-links"></div><strong>What to do</strong><p id="result-next"></p></section>
   </main>
 </body></html>

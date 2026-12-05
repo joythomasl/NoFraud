@@ -3,19 +3,19 @@ const samples = {
     sender: 'KYC Desk <notice@secure-bank-verify.example>',
     subject: 'FINAL NOTICE: account access ends today',
     body: 'Dear customer, your bank KYC has expired. Your account will be frozen in 30 minutes. Click https://secure-bank-verify.example/update now and enter your card details. Do not call the branch because this process is confidential.',
-    link: 'https://secure-bank-verify.example/update'
+    links: 'https://secure-bank-verify.example/update', officialDomain: 'bank.example'
   },
   otp: {
     sender: 'Account Team <help@bank-check.example>',
     subject: 'Confirm your OTP to prevent account suspension',
     body: 'We detected a problem with your account. Reply with the OTP you just received or enter it at https://bank-check.example/confirm within 10 minutes to avoid suspension.',
-    link: 'https://bank-check.example/confirm'
+    links: 'https://bank-check.example/confirm', officialDomain: 'bank.example'
   },
   ordinary: {
     sender: 'Bank notice <alerts@bank.example>',
     subject: 'Your monthly statement is ready',
     body: 'Your monthly statement is available. Open the bank app as you normally do to view it. This email does not ask you to reply or share any code.',
-    link: ''
+    links: '', officialDomain: 'bank.example'
   }
 };
 
@@ -27,7 +27,8 @@ const button = document.getElementById('check-button');
 document.querySelectorAll('[data-sample]').forEach(sampleButton => {
   sampleButton.addEventListener('click', () => {
     const sample = samples[sampleButton.dataset.sample];
-    for (const key of ['sender', 'subject', 'body', 'link']) document.getElementById(key).value = sample[key];
+    for (const key of ['sender', 'subject', 'body', 'links']) document.getElementById(key).value = sample[key];
+    document.getElementById('official-domain').value = sample.officialDomain;
     result.hidden = true;
     error.hidden = true;
     document.getElementById('body').focus();
@@ -38,14 +39,14 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   error.hidden = true;
   result.hidden = true;
-  const link = document.getElementById('link').value.trim();
+  const links = document.getElementById('links').value.split(/\r?\n/).map(link => link.trim()).filter(Boolean);
   const payload = {
     sender: document.getElementById('sender').value.trim(),
     subject: document.getElementById('subject').value.trim(),
     body: document.getElementById('body').value.trim(),
-    links: link ? [link] : []
+    links, official_domain: document.getElementById('official-domain').value.trim()
   };
-  if (!payload.sender && !payload.subject && !payload.body && !link) {
+  if (!payload.sender && !payload.subject && !payload.body && !links.length) {
     showError('Paste an email or choose an example first.');
     return;
   }
@@ -74,6 +75,9 @@ function renderResult(data) {
   result.dataset.verdict = data.verdict;
   document.getElementById('result-heading').textContent = titles[data.verdict] || titles.unclear;
   document.getElementById('result-summary').textContent = data.summary;
+  document.getElementById('result-explanation').textContent = data.explanation || 'The available evidence does not confirm who sent this email.';
+  document.getElementById('result-comparison').textContent = data.comparison || 'No comparison is available.';
+  document.getElementById('result-sender').textContent = data.sender_check?.reason || 'The sender address could not be checked.';
   const list = document.getElementById('result-signals');
   list.replaceChildren();
   for (const signal of data.signals || []) {
@@ -82,6 +86,20 @@ function renderResult(data) {
     list.append(item);
   }
   document.getElementById('result-next').textContent = data.next_step;
+  const linkSection = document.getElementById('result-links-section');
+  const linkList = document.getElementById('result-links');
+  linkList.replaceChildren();
+  linkSection.hidden = !data.link_checks?.length;
+  for (const link of data.link_checks || []) {
+    const card = document.createElement('div');
+    card.className = 'check-card';
+    const heading = document.createElement('strong');
+    heading.textContent = link.hostname || 'Unknown destination';
+    const reason = document.createElement('p');
+    reason.textContent = link.reason || 'Check this address independently.';
+    card.append(heading, reason);
+    linkList.append(card);
+  }
   result.hidden = false;
   result.scrollIntoView({behavior: 'smooth', block: 'start'});
 }

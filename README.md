@@ -7,9 +7,10 @@ NoFraud helps a person pause before following a suspicious bank KYC email. The p
 ## What judges can try
 
 1. Open the public Vercel URL without signing in.
-2. Choose **Urgent KYC warning** or **OTP request**, then press **Check this email**.
+2. Choose **Urgent KYC warning** or **OTP request**, then press **Check this email**. The examples include a bank website reference and suspicious links.
 3. Choose **Ordinary alert** and compare the explanation.
-4. Paste another email. The app reads its text and link hostnames; it does not visit those links.
+4. Paste another email. Add a bank website obtained independently, and paste up to ten links, one per line. The app also extracts links from pasted text.
+5. Review the detailed reason, sender comparison, destination of each link, and safe next step. The app inspects link addresses but does not open them or confirm a bank's real domain.
 
 The app never calls an email "definitely safe." The result is guidance. People should open their bank app independently or call the number printed on their bank card.
 
@@ -17,7 +18,7 @@ The app never calls an email "definitely safe." The result is guidance. People s
 
 `Web page or Chrome extension → Vercel Flask API → Groq chat completions → warning signs and next step`
 
-The Groq API key stays on the server. The browser extension reads only the currently open Gmail tab when the user presses **Read open Gmail**. It has no inbox-wide access. It can also accept pasted text or use a built-in example. No database stores submitted emails.
+The Groq API key stays on the server. After setup, the browser extension automatically reads the currently open Gmail message and sends its sender, subject, text, and link addresses to the NoFraud service and Groq for analysis. It does not scan the entire inbox. It shows an in-page warning for suspicious results. The popup still supports manual reading, pasted text, and a built-in example. No database stores submitted emails.
 
 ## Run locally
 
@@ -50,8 +51,8 @@ Vercel's [Flask guide](https://vercel.com/kb/guide/ship-a-flask-app-on-vercel) c
 ## Load the Chrome extension for a live demo
 
 1. In Chrome on a computer, open `chrome://extensions`, enable **Developer mode**, then select **Load unpacked** and choose this repository's `extension` folder.
-2. Open the extension and enter the deployed Vercel URL; press **Save**.
-3. In Gmail, open a test message, click the extension, press **Read open Gmail**, then **Check email**. If Gmail's page layout prevents extraction, paste the message into the popup or press **Use example**.
+2. Open the extension and enter the deployed Vercel URL. Optionally enter a bank website from the bank's app or card. Leave **Automatically check each open Gmail message** selected and press **Save**.
+3. Open a test message in Gmail. The extension analyzes the open message automatically and displays a warning inside Gmail if it finds suspicious text, sender, or links. For a manual check, use **Read open Gmail** and **Check email** in the popup. You can paste text or use **Use example** if Gmail's page layout prevents extraction.
 
 The extension is a desktop demo. Chrome on mobile does not support this extension; the Vercel web page works on mobile.
 
@@ -59,5 +60,7 @@ The extension is a desktop demo. Chrome on mobile does not support this extensio
 
 - This version focuses on fake bank/KYC emails. It does not inspect calls, WhatsApp, SMS, attachments, or live websites.
 - AI can make mistakes. A low-risk result is not proof that an email is genuine.
-- The service submits the text the user chooses to analyze to Groq. Avoid submitting real account numbers, passwords, or OTPs.
+- With automatic scanning enabled, opening a Gmail message sends its content to the configured NoFraud service and Groq. Turn it off in extension settings if you prefer manual checks. Avoid real account numbers, passwords, or OTPs in demo messages.
+- The bank website comparison uses the domain the person enters. It cannot independently establish which website is real. A matching domain or low-risk result does not prove safety.
+- Link checks inspect addresses and visible link labels without visiting the destination. They do not inspect the destination page, redirects, attachments, or images.
 - Gmail changes its page structure over time, so its extractor can require updates. The popup's paste option remains available.

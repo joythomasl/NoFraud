@@ -42,7 +42,8 @@
             <div class="field"><label for="subject">Subject <span class="optional">optional</span></label><input id="subject" name="subject" type="text" autocomplete="off" placeholder="Update your account" maxlength="500"></div>
           </div>
           <div class="field"><label for="body">Email text</label><textarea id="body" name="body" rows="8" maxlength="12000" placeholder="Paste the email here. Include the link if there is one."></textarea></div>
-          <div class="field"><label for="link">Link in the email <span class="optional">optional</span></label><input id="link" name="link" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/verify"></div>
+          <div class="field"><label for="official-domain">Bank website you trust <span class="optional">optional</span></label><input id="official-domain" name="official-domain" type="text" autocomplete="off" placeholder="bank.example"><p class="field-help">Enter it from your bank app or card, never from this email. We compare addresses with what you enter; we cannot verify the bank for you.</p></div>
+          <div class="field"><label for="links">Links in the email <span class="optional">optional</span></label><textarea id="links" name="links" rows="3" placeholder="Paste one full link per line (up to 10)"></textarea><p class="field-help">Links in the message text are found automatically too. We inspect addresses without opening them.</p></div>
           <button class="submit-button" id="check-button" type="submit"><span aria-hidden="true">✦</span> Check this email</button>
         </form>
       </section>
@@ -56,7 +57,11 @@
     <section id="result" class="result panel" aria-live="polite" aria-labelledby="result-heading" hidden>
       <p class="section-kicker">Your result</p><h2 id="result-heading">Checking…</h2>
       <p id="result-summary"></p>
+      <h3>Why we reached this result</h3><p id="result-explanation"></p>
       <h3>What we noticed</h3><ul id="result-signals"></ul>
+      <h3>How it compares with the bank website you entered</h3><p id="result-comparison"></p>
+      <div class="check-card"><strong>Sender address</strong><p id="result-sender"></p></div>
+      <div id="result-links-section"><h3>Links in this email</h3><div id="result-links"></div></div>
       <div class="next-step"><strong>What to do now</strong><p id="result-next"></p></div>
     </section>
     <p id="form-error" class="form-error" role="alert" hidden></p>
