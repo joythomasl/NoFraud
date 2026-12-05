@@ -12,7 +12,7 @@ document.getElementById('save').addEventListener('click', async () => {
     const base = validateServiceUrl(fields.service.value);
     await chrome.storage.local.set({serviceUrl: base});
     fields.service.value = base;
-    status.textContent = 'Cloud Run URL saved.';
+    status.textContent = 'Website URL saved.';
   } catch (error) { status.textContent = error.message; }
 });
 
@@ -87,11 +87,11 @@ document.getElementById('check').addEventListener('click', async () => {
 
 function validateServiceUrl(value) {
   let url;
-  try { url = new URL(value.trim()); } catch { throw new Error('Enter your Cloud Run URL first.'); }
-  const allowed = (url.protocol === 'https:' && url.hostname.endsWith('.run.app')) ||
+  try { url = new URL(value.trim()); } catch { throw new Error('Enter your Vercel URL first.'); }
+  const allowed = (url.protocol === 'https:' && url.hostname.endsWith('.vercel.app')) ||
     (url.protocol === 'http:' && url.hostname === 'localhost' && url.port === '8080');
   if (!allowed || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
-    throw new Error('Use a Cloud Run https://…run.app URL.');
+    throw new Error('Use a Vercel https://…vercel.app URL.');
   }
   return url.origin;
 }

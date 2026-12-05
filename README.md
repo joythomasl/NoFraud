@@ -1,12 +1,12 @@
 # NoFraud — bank email scam checker
 
-NoFraud helps a person pause before following a suspicious bank KYC email. The public web app and the Chrome extension call the same Gemini-powered API. The AI explains warning signs and gives one safe next step in plain English.
+NoFraud helps a person pause before following a suspicious bank KYC email. The public web app and Chrome extension call the same Groq-powered API. The AI explains warning signs and gives one safe next step in plain English.
 
 **Challenge stage:** The approach. **Scam type:** Fake bank/KYC email. **Intended users:** People who are unfamiliar with technology or feel pressured by an urgent message.
 
 ## What judges can try
 
-1. Open the public Cloud Run URL without signing in.
+1. Open the public Vercel URL without signing in.
 2. Choose **Urgent KYC warning** or **OTP request**, then press **Check this email**.
 3. Choose **Ordinary alert** and compare the explanation.
 4. Paste another email. The app reads its text and link hostnames; it does not visit those links.
@@ -15,9 +15,9 @@ The app never calls an email "definitely safe." The result is guidance. People s
 
 ## Architecture
 
-`Browser web page or Chrome extension → Cloud Run /api/analyze → Gemini API → simple warning and next step`
+`Web page or Chrome extension → Vercel Flask API → Groq chat completions → warning signs and next step`
 
-The Gemini API key stays on the server. The browser extension reads only the currently open Gmail tab when the user presses **Read open Gmail**. It has no inbox-wide access. It can also accept pasted text or use a built-in example. No database stores submitted emails.
+The Groq API key stays on the server. The browser extension reads only the currently open Gmail tab when the user presses **Read open Gmail**. It has no inbox-wide access. It can also accept pasted text or use a built-in example. No database stores submitted emails.
 
 ## Run locally
 
@@ -26,7 +26,7 @@ Use Python 3.10 or later.
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
-$env:GEMINI_API_KEY = "your-key-from-Google-AI-Studio"
+$env:GROQ_API_KEY = "your-key-from-Groq-Console"
 .venv\Scripts\python app.py
 ```
 
@@ -38,33 +38,26 @@ Run the focused API tests with:
 .venv\Scripts\python -m unittest discover -s tests -v
 ```
 
-## Deploy to Cloud Run
+## Deploy to Vercel
 
-1. Create a Google Cloud project and enable billing. Open Cloud Shell in that project.
-2. Clone this public GitHub repository in Cloud Shell and enter its folder.
-3. Run:
+1. Import the [public NoFraud repository](https://github.com/joythomasl/NoFraud) at [vercel.com/new](https://vercel.com/new). Vercel recognizes the root `app.py` Flask application.
+2. In project settings, add an environment variable named `GROQ_API_KEY` and paste the key directly from [Groq Console](https://console.groq.com/keys). Select Production, Preview, and Development if needed. Keep the key out of GitHub and the extension.
+3. Deploy or redeploy after adding the variable. Open the public `https://...vercel.app` URL and run both suspicious samples and the ordinary sample.
+4. Use that URL for the deployed demo link, subject to the event's acceptance of Vercel links. The submission form currently labels its field **Cloud run URL**.
 
-   ```bash
-   gcloud run deploy nofraud --source . --region asia-south1 --allow-unauthenticated
-   ```
-
-   Cloud Run builds the included Dockerfile and returns a public `https://...run.app` URL. Enable any required APIs if prompted.
-4. In Google Cloud Console, open **Cloud Run → nofraud → Edit & deploy new revision → Variables & Secrets**. Add `GEMINI_API_KEY` as an environment variable and deploy the revision. For a longer-lived service, use Secret Manager.
-5. Open the Cloud Run URL in a private browser window and run both sample checks. Submit this URL in the Hack2Skill **Deployed Link (Cloud run URL)** field.
-
-Google's [Cloud Run source deployment guide](https://docs.cloud.google.com/run/docs/deploying-source-code) describes the `--source .` flow. Google's [Gemini API guide](https://ai.google.dev/gemini-api/docs/get-started) shows how to create the API key.
+Vercel's [Flask guide](https://vercel.com/kb/guide/ship-a-flask-app-on-vercel) covers Git imports and zero-configuration deployment. Groq's [API reference](https://console.groq.com/docs/api-reference) documents the chat-completions endpoint.
 
 ## Load the Chrome extension for a live demo
 
 1. In Chrome on a computer, open `chrome://extensions`, enable **Developer mode**, then select **Load unpacked** and choose this repository's `extension` folder.
-2. Open the extension and enter the deployed Cloud Run URL; press **Save**.
+2. Open the extension and enter the deployed Vercel URL; press **Save**.
 3. In Gmail, open a test message, click the extension, press **Read open Gmail**, then **Check email**. If Gmail's page layout prevents extraction, paste the message into the popup or press **Use example**.
 
-The extension is a desktop demo. Chrome on mobile does not support this extension; the Cloud Run web page works on mobile.
+The extension is a desktop demo. Chrome on mobile does not support this extension; the Vercel web page works on mobile.
 
 ## Scope and limits
 
 - This version focuses on fake bank/KYC emails. It does not inspect calls, WhatsApp, SMS, attachments, or live websites.
-- Gemini can make mistakes. A low-risk result is not proof that an email is genuine.
-- The service submits the text the user chooses to analyze to Gemini. Avoid submitting real account numbers, passwords, or OTPs.
+- AI can make mistakes. A low-risk result is not proof that an email is genuine.
+- The service submits the text the user chooses to analyze to Groq. Avoid submitting real account numbers, passwords, or OTPs.
 - Gmail changes its page structure over time, so its extractor can require updates. The popup's paste option remains available.
