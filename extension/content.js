@@ -4,6 +4,7 @@ let settings = {serviceUrl: '', officialDomain: '', autoScan: true};
 let lastFingerprint = '';
 let scanNumber = 0;
 let timer;
+const recentResults = new Map();
 const host = document.createElement('div');
 host.id = 'nofraud-message-check';
 const shadow = host.attachShadow({mode: 'closed'});
@@ -51,6 +52,13 @@ function addText(parent, tag, value, className) {
 function showStatus(message) { container.replaceChildren(); addText(container, 'div', message, 'status'); }
 function clearNotice() { container.replaceChildren(); }
 
+function displayResult(data) {
+  const riskyLink = data.link_checks?.some(link => link.status === 'warning');
+  const riskySender = data.sender_check?.status === 'warning';
+  if (data.verdict === 'high' || data.verdict === 'medium' || riskyLink || riskySender) showWarning(data, riskyLink || riskySender);
+  else clearNotice();
+}
+
 function showWarning(data, addressWarning) {
   container.replaceChildren();
   const panel = document.createElement('section');
@@ -96,16 +104,16 @@ async function checkOpenEmail() {
   if (fingerprint === lastFingerprint) return;
   lastFingerprint = fingerprint;
   const currentScan = ++scanNumber;
+  if (recentResults.has(fingerprint)) { displayResult(recentResults.get(fingerprint)); return; }
   showStatus('NoFraud is checking this email…');
   try {
     const response = await chrome.runtime.sendMessage({type: 'ANALYZE_EMAIL', email});
     if (currentScan !== scanNumber) return;
     if (!response?.ok) throw new Error(response?.error || 'Could not check this email.');
     const data = response.data;
-    const riskyLink = data.link_checks?.some(link => link.status === 'warning');
-    const riskySender = data.sender_check?.status === 'warning';
-    if (data.verdict === 'high' || data.verdict === 'medium' || riskyLink || riskySender) showWarning(data, riskyLink || riskySender);
-    else clearNotice();
+    recentResults.set(fingerprint, data);
+    if (recentResults.size > 12) recentResults.delete(recentResults.keys().next().value);
+    displayResult(data);
   } catch (error) {
     if (currentScan === scanNumber) showStatus(error.message || 'NoFraud could not check this email.');
   }
@@ -121,6 +129,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.serviceUrl) settings.serviceUrl = changes.serviceUrl.newValue || '';
   if (changes.officialDomain) settings.officialDomain = changes.officialDomain.newValue || '';
   if (changes.autoScan) settings.autoScan = changes.autoScan.newValue !== false;
+  recentResults.clear();
   lastFingerprint = '';
   scheduleScan();
 });

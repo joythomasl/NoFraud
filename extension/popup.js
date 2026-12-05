@@ -83,8 +83,10 @@ document.getElementById('check').addEventListener('click', async () => {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({sender: fields.sender.value, subject: fields.subject.value, body: fields.body.value, links: extractedLinks, official_domain: officialDomain})
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Could not check the email.');
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(response.status === 429
+      ? 'Too many checks right now. Wait a minute and try again.'
+      : (data.error || 'Could not check the email.'));
     renderResult(data);
   } catch (error) { status.textContent = error.message || 'Could not reach the service.'; }
   finally { button.disabled = false; button.textContent = 'Check email'; }
@@ -95,7 +97,7 @@ function validateServiceUrl(value) {
   try { url = new URL(value.trim()); } catch { throw new Error('Enter your Vercel URL first.'); }
   const allowed = (url.protocol === 'https:' && url.hostname.endsWith('.vercel.app')) ||
     (url.protocol === 'http:' && url.hostname === 'localhost' && url.port === '8080');
-  if (!allowed || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+  if (!allowed || url.username || url.password || (url.protocol === 'https:' && url.port) || url.pathname !== '/' || url.search || url.hash) {
     throw new Error('Use a Vercel https://…vercel.app URL.');
   }
   return url.origin;
@@ -107,7 +109,8 @@ function validateDomain(value) {
   let url;
   try { url = new URL(input.includes('://') ? input : 'https://' + input); }
   catch { throw new Error('Enter a complete bank website, such as bank.example.'); }
-  if (!url.hostname.includes('.') || !/^[a-z0-9.-]+$/.test(url.hostname) || url.username || url.password) {
+  if (!['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.') ||
+      !/^[a-z0-9.-]+$/.test(url.hostname) || url.username || url.password || url.port || url.search || url.hash) {
     throw new Error('Enter a complete bank website, such as bank.example.');
   }
   return url.hostname;

@@ -18,6 +18,8 @@ The app never calls an email "definitely safe." The result is guidance. People s
 
 `Web page or Chrome extension → Vercel Flask API → Groq chat completions → warning signs and next step`
 
+Vercel deploys the root `app.py` as the backend function in the same project as the web page. There is no separate backend deployment for this setup.
+
 The Groq API key stays on the server. After setup, the browser extension automatically reads the currently open Gmail message and sends its sender, subject, text, and link addresses to the NoFraud service and Groq for analysis. It does not scan the entire inbox. It shows an in-page warning for suspicious results. The popup still supports manual reading, pasted text, and a built-in example. No database stores submitted emails.
 
 ## Run locally
@@ -64,3 +66,11 @@ The extension is a desktop demo. Chrome on mobile does not support this extensio
 - The bank website comparison uses the domain the person enters. It cannot independently establish which website is real. A matching domain or low-risk result does not prove safety.
 - Link checks inspect addresses and visible link labels without visiting the destination. They do not inspect the destination page, redirects, attachments, or images.
 - Gmail changes its page structure over time, so its extractor can require updates. The popup's paste option remains available.
+
+## Security and operating the public demo
+
+- The Groq key stays in Vercel's `GROQ_API_KEY` environment variable. The public API never returns it. NoFraud does not visit links, download attachments, or store submitted emails in a database.
+- The API limits request and field sizes, checks link addresses without fetching them, and uses a fixed safe next step. AI verdicts remain advice, not proof of authenticity.
+- The public `/api/analyze` endpoint can still be called by anyone. For meaningful rate limiting across Vercel functions, add a Vercel Firewall rule for `POST /api/analyze`: start with **20 requests per minute per IP**, then return **429** when exceeded. Adjust it if legitimate testing is blocked. See [Vercel's WAF rule guide](https://vercel.com/docs/vercel-firewall/vercel-waf/custom-rules). A process-local counter would not reliably limit a serverless deployment.
+- Set conservative Groq project rate limits for the key used by this demo. If your Groq account supports it, also set a monthly spend limit. See [Groq project limits](https://console.groq.com/docs/projects) and [spend limits](https://console.groq.com/docs/spend-limits).
+- Keep the deployed URL public for evaluation, and monitor Vercel function errors and Groq usage during the demo.

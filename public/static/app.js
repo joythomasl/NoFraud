@@ -58,8 +58,10 @@ form.addEventListener('submit', async event => {
     const response = await fetch('/api/analyze', {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Could not check the email.');
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(response.status === 429
+      ? 'Too many checks right now. Wait a minute and try again.'
+      : (data.error || 'Could not check the email. Please try again.'));
     renderResult(data);
   } catch (cause) {
     showError(cause.message || 'Could not check the email. Please try again.');
