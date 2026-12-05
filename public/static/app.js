@@ -29,6 +29,8 @@ document.querySelectorAll('[data-sample]').forEach(sampleButton => {
     const sample = samples[sampleButton.dataset.sample];
     for (const key of ['sender', 'subject', 'body', 'links']) document.getElementById(key).value = sample[key];
     document.getElementById('official-domain').value = sample.officialDomain;
+    document.getElementById('details-email').open = true;
+    document.getElementById('details-links').open = true;
     result.hidden = true;
     error.hidden = true;
     document.getElementById('body').focus();
@@ -51,7 +53,7 @@ form.addEventListener('submit', async event => {
     return;
   }
   button.disabled = true;
-  button.textContent = 'Checking email…';
+  button.textContent = 'Checking email...';
   try {
     const response = await fetch('/api/analyze', {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
@@ -63,7 +65,7 @@ form.addEventListener('submit', async event => {
     showError(cause.message || 'Could not check the email. Please try again.');
   } finally {
     button.disabled = false;
-    button.textContent = '✦ Check this email';
+    button.textContent = 'Check email';
   }
 });
 
