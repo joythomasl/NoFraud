@@ -4,7 +4,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from app import SAFE_NEXT_STEP, analyze_email, app, groq_client, normalize_result, prepare_email
+from app import SAFE_NEXT_STEP, analyze_email, app, build_comparison, groq_client, normalize_result, prepare_email
 
 
 class EmailCheckTests(unittest.TestCase):
@@ -91,12 +91,18 @@ class EmailCheckTests(unittest.TestCase):
         self.assertEqual(result['next_step'], SAFE_NEXT_STEP)
         low = normalize_result(json.dumps({'verdict': 'low', 'summary': 'This email is safe.',
                                            'explanation': 'It matches the official domain.',
-                                           'comparison': 'The official website matches.',
                                            'signals': ['It matches the official domain.']}))
         self.assertNotIn('is safe', low['summary'])
         self.assertNotIn('official', low['explanation'])
-        self.assertNotIn('official', low['comparison'])
         self.assertNotIn('official', low['signals'][0])
+
+    def test_comparison_uses_parsed_addresses(self):
+        email = prepare_email({'sender': 'notice@other.test', 'official_domain': 'bank.example',
+                               'links': ['https://other.test/pay']})
+        comparison = build_comparison(email)
+        self.assertIn('sender uses other.test', comparison)
+        self.assertIn('link destinations include other.test', comparison)
+        self.assertNotIn('official', comparison)
 
     def test_low_ai_verdict_does_not_hide_address_warning(self):
         verdict = {'verdict': 'low', 'summary': 'Looks fine.', 'explanation': 'No pressure found.', 'signals': []}

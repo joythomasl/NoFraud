@@ -28,7 +28,6 @@ Return only a JSON object with exactly these keys:
 verdict: one of high, medium, low, unclear;
 summary: one short plain-English sentence of at most 30 words;
 explanation: two or three short sentences explaining why the email may be fraudulent or why the evidence is insufficient;
-comparison: one or two sentences describing how the sender or links differ from the user-supplied official domain, or saying no reference was supplied;
 signals: an array of 1 to 5 concise evidence statements, each at most 22 words.
 Use everyday English. If evidence is limited, choose unclear. If the email requests an OTP, password, PIN or payment through a link, choose high.
 Do not give instructions to visit a link or contact a number from the email. The application supplies a fixed safe next step.
@@ -197,8 +196,31 @@ def prepare_email(payload):
 
 
 def reference_wording(value):
-    return re.sub(r"\b(?:the\s+)?(?:user[- ]supplied\s+)?official\s+(?:bank\s+)?(?:domain|website)\b",
+    return re.sub(r"\b(?:the\s+)?(?:user[-\u2010-\u2015 ]supplied\s+)?official\s+(?:bank\s+)?(?:domain|website)\b",
                   "the website entered for comparison", value, flags=re.IGNORECASE)
+
+
+def build_comparison(email):
+    reference = email["official_domain"]
+    if not reference:
+        return "No bank website was entered for comparison. Find it in your bank app or on your bank card."
+    sender = email["sender_check"]
+    mismatched_sender = sender["domain"] if sender["status"] == "warning" else ""
+    mismatched_links = sorted({link["hostname"] for link in email["links"]
+                               if link["status"] == "warning" and link["hostname"]
+                               and not matches_reference(link["hostname"], reference)})
+    differences = []
+    if mismatched_sender:
+        differences.append(f"the sender uses {mismatched_sender}")
+    if mismatched_links:
+        differences.append("link destinations include " + ", ".join(mismatched_links[:3]))
+    if differences:
+        return f"Compared with {reference}, " + " and ".join(differences) + ". This is a warning sign, not proof of fraud."
+    if any(link["status"] == "warning" for link in email["links"]):
+        return f"Some links have format warnings even though no different website was confirmed. Compare them with {reference} below."
+    if sender["status"] == "matches_reference" or email["links"]:
+        return f"The addresses shown match {reference}, the website you entered. A match does not prove the email is genuine."
+    return f"There is no readable sender or link to compare with {reference}."
 
 
 def normalize_result(raw):
@@ -220,14 +242,10 @@ def normalize_result(raw):
     explanation = result.get("explanation")
     if not isinstance(explanation, str) or not explanation.strip():
         explanation = "The available evidence does not confirm who sent this email. Pause before acting on it."
-    comparison = result.get("comparison")
-    if not isinstance(comparison, str) or not comparison.strip():
-        comparison = "Compare the sender and links with your bank's website using its app or your bank card."
     return {
         "verdict": verdict,
         "summary": reference_wording(summary.strip())[:240],
         "explanation": reference_wording(explanation.strip())[:700],
-        "comparison": reference_wording(comparison.strip())[:500],
         "signals": signals or ["There is not enough information to verify this email."],
         "next_step": SAFE_NEXT_STEP,
     }
@@ -311,6 +329,7 @@ def analyze():
         result["summary"] = "An address in this email needs checking before you act."
         result["explanation"] = "The sender or a link has a warning sign. " + result.get("explanation", "Check the address independently.")
     result["next_step"] = SAFE_NEXT_STEP
+    result["comparison"] = build_comparison(email)
     result["sender_check"] = email["sender_check"]
     result["link_checks"] = email["links"]
     result["official_domain"] = email["official_domain"]
