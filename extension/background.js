@@ -1,6 +1,6 @@
 // The service worker keeps the server request separate from Gmail's page scripts.
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message?.type !== 'ANALYZE_EMAIL' || !sender.tab?.url?.startsWith('https://mail.google.com/')) return;
+  if (message?.type !== 'ANALYZE_EMAIL' || !sender.url?.startsWith('https://mail.google.com/')) return;
   (async () => {
     const {serviceUrl} = await chrome.storage.local.get('serviceUrl');
     if (!serviceUrl) throw new Error('Set your NoFraud website URL in the extension first.');

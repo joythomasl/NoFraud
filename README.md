@@ -50,7 +50,7 @@ Vercel's [Flask guide](https://vercel.com/kb/guide/ship-a-flask-app-on-vercel) c
 
 ## Load the Chrome extension for a live demo
 
-1. In Chrome on a computer, open `chrome://extensions`, enable **Developer mode**, then select **Load unpacked** and choose this repository's `extension` folder.
+1. In Chrome on a computer, open `chrome://extensions`, enable **Developer mode**, then select **Load unpacked** and choose this repository's `extension` folder. Reload any Gmail tab that was already open.
 2. Open the extension and enter the deployed Vercel URL. Optionally enter a bank website from the bank's app or card. Leave **Automatically check each open Gmail message** selected and press **Save**.
 3. Open a test message in Gmail. The extension analyzes the open message automatically and displays a warning inside Gmail if it finds suspicious text, sender, or links. For a manual check, use **Read open Gmail** and **Check email** in the popup. You can paste text or use **Use example** if Gmail's page layout prevents extraction.
 
